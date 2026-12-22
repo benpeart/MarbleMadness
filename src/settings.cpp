@@ -69,6 +69,12 @@ void settingsLoadMode(const char *modeName)
     leds_dirty = true;
 }
 
+float speedScale()
+{
+    int speed = constrain((int)settings.speed, MIN_SPEED, MAX_SPEED);
+    return (speed < 128) ? 0.4f + 0.6f * speed / 127.0f : 1.0f + (speed - 127) / 128.0f;
+}
+
 // load persisted settings
 void settingsSetup()
 {

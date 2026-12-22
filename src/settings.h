@@ -31,4 +31,8 @@ void settingsLoadMode(const char *modeName);
 // persist any changes to the settings
 void settingsPersist();
 
+// how fast to run for the speed setting: 1x with the slider in the middle,
+// down to 0.4x at the bottom and up to 2x at the top
+float speedScale();
+
 #endif // SETTINGS_H

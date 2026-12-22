@@ -63,12 +63,9 @@ uint32_t physicsMillis()
     return simMillis;
 }
 
-// 1x with the slider in the middle, down to 0.4x at the bottom and up to 2x at the top
 static float TimeScale()
 {
-    int speed = constrain((int)settings.speed, MIN_SPEED, MAX_SPEED);
-    float scale = (speed < 128) ? 0.4f + 0.6f * speed / 127.0f : 1.0f + (speed - 127) / 128.0f;
-    return scale * physicsTimeFactor;
+    return speedScale() * physicsTimeFactor;
 }
 
 b2BodyId CreateWall(float x, float y, float w, float h)

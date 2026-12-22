@@ -20,6 +20,7 @@
 #include "XYfire.h"
 #include "xymatrix.h"
 #include "connect4.h"
+#include "sand.h"
 
 #ifdef TIME
 #include "RealTimeClock.h"
@@ -56,6 +57,7 @@ MarbleMadnessMode MarbleMadnessLUT[]{
     {physicsclock_enter, physicsclock_loop, physicsclock_leave, "Physics Clock", true},
     {pinball_enter, pinball_loop, pinball_leave, "Pinball", true},
     {brickbreaker_enter, brickbreaker_loop, brickbreaker_leave, "Brick Breaker", true},
+    {sand_enter, sand_loop, NULL, "Falling Sand", true},
 #ifdef DEBUG
     {NULL, mode_xy_test, NULL, "xy_test", true},
     {NULL, mode_test, NULL, "test", true},
