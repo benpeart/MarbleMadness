@@ -21,6 +21,7 @@
 #include "xymatrix.h"
 #include "connect4.h"
 #include "sand.h"
+#include "water.h"
 
 #ifdef TIME
 #include "RealTimeClock.h"
@@ -58,6 +59,7 @@ MarbleMadnessMode MarbleMadnessLUT[]{
     {pinball_enter, pinball_loop, pinball_leave, "Pinball", true},
     {brickbreaker_enter, brickbreaker_loop, brickbreaker_leave, "Brick Breaker", true},
     {sand_enter, sand_loop, NULL, "Falling Sand", true},
+    {water_enter, water_loop, water_leave, "Water", true},
 #ifdef DEBUG
     {NULL, mode_xy_test, NULL, "xy_test", true},
     {NULL, mode_test, NULL, "test", true},
