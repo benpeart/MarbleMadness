@@ -66,6 +66,12 @@ void setRESTSettings(AsyncWebServerRequest *request, JsonVariant &json)
 
   DB_PRINTLN("REST setRESTSettings:");
 
+  const char *modeName = jsonObj["mode"];
+  if (modeName)
+  {
+    setMarbleMadnessMode(modeName);
+  }
+
   // update the brightness (if it was passed)
   JsonVariant brightness = jsonObj["brightness"];
   if (!brightness.isNull())
@@ -77,12 +83,6 @@ void setRESTSettings(AsyncWebServerRequest *request, JsonVariant &json)
   if (!speed.isNull())
   {
     setSpeed((int)speed);
-  }
-
-  const char *modeName = jsonObj["mode"];
-  if (modeName)
-  {
-    setMarbleMadnessMode(modeName);
   }
 
 #ifdef TIME

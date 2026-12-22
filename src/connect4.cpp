@@ -13,6 +13,7 @@
 static bool clockColors[MARBLE_COUNT];
 static b2BodyId marbles[MARBLE_COUNT];
 static b2BodyId floorId;
+static int shownMinute; // the minute the marbles are showing (-1 = no time yet)
 
 // position the marbles to show the current time
 static void ResetMarbles()
@@ -41,6 +42,15 @@ static void ResetMarbles()
 
     // now draw the clock into the marbleColors array
     memset(clockColors, 0, sizeof(clockColors));
+    shownMinute = -1;
+
+    // don't wait for the time, getLocalTime() blocks for 5s by default
+    struct tm timeinfo;
+    if (!getLocalTime(&timeinfo, 0))
+        return;
+    shownMinute = timeinfo.tm_min;
+    leds_dirty = true; // drawDigitalClock() only draws when this is set
+
     drawDigitalClock(0, 0, [](int x, int y)
                      {
                         // invert y to match physics marble layout
@@ -143,16 +153,20 @@ void connect4_loop()
     if (b2Body_IsValid(floorId))
     {
         // reset marble positions every time the minute changes
-        static int lastMinute = -1;
         struct tm timeinfo;
-        if (getLocalTime(&timeinfo))
+        if (getLocalTime(&timeinfo, 0))
         {
-            int currentMinute = timeinfo.tm_min;
-
-            if (currentMinute != lastMinute)
+            if (shownMinute < 0)
             {
-                lastMinute = currentMinute;
-
+                // the time has only just become available, so drop it into place
+                if (xSemaphoreTake(worldMutex, portMAX_DELAY))
+                {
+                    ResetMarbles();
+                    xSemaphoreGive(worldMutex);
+                }
+            }
+            else if (timeinfo.tm_min != shownMinute)
+            {
                 // make sure we can get the world mutex before changing the world
                 if (xSemaphoreTake(worldMutex, portMAX_DELAY))
                 {

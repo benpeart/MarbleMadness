@@ -285,6 +285,8 @@
       })
         .then((response) => {
           console.log('changePower: changeModeName = ' + newMode + ' : ' + response.statusText);
+          if (element.checked)
+            updateState();
         });
     }
 
@@ -296,6 +298,7 @@
       })
         .then((response) => {
           console.log('changeModeName = ' + element.value + ' : ' + response.statusText);
+          updateState();
         });
     }
 

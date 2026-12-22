@@ -14,7 +14,7 @@ static void ResetMarbles()
 
     // move the shooter marble to a random perimeter location and aim it toward the center
     float px, py;
-    int edge = random(0, 3); // 0=top, 1=right, 2=bottom, 3=left
+    int edge = random(0, 4); // 0=top, 1=right, 2=bottom, 3=left
     switch (edge)
     {
     case 0: // top edge
@@ -140,8 +140,10 @@ void ringer_loop()
     }
 
     // reset marble positions every 10 seconds for demo purposes
-    EVERY_N_SECONDS(5)
+    static uint32_t lastReset = 0;
+    if (physicsMillis() - lastReset >= 5000)
     {
+        lastReset = physicsMillis();
         //        DB_PRINTF("Free heap: %u bytes | Largest block: %u bytes\r\n", heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
         //        DB_PRINTF("Physics stack high watermark: %d bytes\r\n", uxTaskGetStackHighWaterMark(physicsTaskHandle));
 

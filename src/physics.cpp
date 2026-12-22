@@ -1,6 +1,7 @@
 #include "main.h"
 #include "debug.h"
 #include "physics.h"
+#include "settings.h"
 
 // ID of the Box2D world instance
 b2WorldId world = B2_NULL_ID;
@@ -8,6 +9,22 @@ b2WorldId world = B2_NULL_ID;
 // ----- Physics world -----
 TaskHandle_t physicsTaskHandle = NULL;
 SemaphoreHandle_t worldMutex = xSemaphoreCreateMutex();
+void (*physicsStepCallback)(void) = NULL;
+static volatile uint32_t simMillis = 1; // never 0, modes use that to mean "not set"
+
+uint32_t physicsMillis()
+{
+    return simMillis;
+}
+
+// 1x with the slider in the middle, down to 0.4x at the bottom and up to 2x at the top
+static float TimeScale()
+{
+    int speed = constrain((int)settings.speed, MIN_SPEED, MAX_SPEED);
+    if (speed < 128)
+        return 0.4f + 0.6f * speed / 127.0f;
+    return 1.0f + (speed - 127) / 128.0f;
+}
 
 b2BodyId CreateWall(float x, float y, float w, float h)
 {
@@ -106,7 +123,21 @@ void physicsTask(void *pvParameters)
         if (xSemaphoreTake(worldMutex, portMAX_DELAY))
         {
             // then step the world and release the mutex
-            b2World_Step(world, 1.0f / 60.0f, 1);
+            // when running fast, take more steps rather than bigger ones so
+            // that marbles don't pass through things
+            float scale = TimeScale();
+            int steps = (int)ceilf(scale);
+            float dt = scale / (60.0f * steps);
+            for (int i = 0; i < steps; ++i)
+            {
+                b2World_Step(world, dt, 1);
+                if (physicsStepCallback)
+                    physicsStepCallback();
+            }
+            static float fraction = 0.0f;
+            fraction += scale * 1000.0f / 60.0f;
+            simMillis += (uint32_t)fraction;
+            fraction -= (uint32_t)fraction;
             xSemaphoreGive(worldMutex);
             vTaskDelay(delay);
         }
@@ -128,6 +159,7 @@ void physics_leave()
         {
             vTaskDelete(physicsTaskHandle);
             physicsTaskHandle = NULL;
+            physicsStepCallback = NULL;
             if (!B2_IS_NULL(world))
                 b2DestroyWorld(world);
             world = B2_NULL_ID;

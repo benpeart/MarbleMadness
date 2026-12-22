@@ -24,6 +24,10 @@ extern marblemadness_settings settings;
 // load persisted settings
 void settingsSetup();
 
+// Speed and brightness are saved separately for each mode. Call this when the
+// mode changes: it saves the old mode's values and loads the new mode's.
+void settingsLoadMode(const char *modeName);
+
 // persist any changes to the settings
 void settingsPersist();
 

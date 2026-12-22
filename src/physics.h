@@ -19,6 +19,14 @@ b2BodyId CreateCircle(float x, float y, float r, float friction = 0.3f, float re
 // Create a thin box (polygon) between two points (world coords: bottom-left is 0,0)
 b2BodyId CreateLine(float x1, float y1, float x2, float y2, float thickness = 0.9f, float friction = 0.0f, float restitution = 0.0f);
 
+// optional, called by the physics task after each step while it holds the mutex.
+// physics_leave() clears it.
+extern void (*physicsStepCallback)(void);
+
+// The simulation's clock. The speed setting controls how fast it and the marbles run. Use it instead of millis() for game timing so that
+// timers keep pace with the marbles.
+uint32_t physicsMillis();
+
 void physics_enter();
 void physics_leave();
 

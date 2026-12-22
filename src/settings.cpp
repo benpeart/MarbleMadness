@@ -16,6 +16,59 @@ marblemadness_settings EEPROMSettings;
 // global settings anyone can read/write
 marblemadness_settings settings;
 
+// used for modes that don't have their own speed and brightness saved yet
+static int defaultSpeed;
+static int defaultBrightness;
+
+// the mode that settings.speed and settings.brightness belong to ("" = none)
+static char levelsMode[64] = "";
+
+// NVS keys are limited to 15 characters, so use a hash of the mode name. The
+// table index can't be used as it changes when modes are added.
+static String LevelKey(char prefix, const char *modeName)
+{
+    uint32_t hash = 2166136261u; // FNV-1a
+    for (const char *c = modeName; *c; ++c)
+        hash = (hash ^ (uint8_t)*c) * 16777619u;
+    char key[16];
+    snprintf(key, sizeof(key), "%c%08lx", prefix, (unsigned long)hash);
+    return String(key);
+}
+
+// write the current mode's speed and brightness if they have changed
+static void PersistLevels()
+{
+    if (!levelsMode[0])
+        return;
+    if (EEPROMSettings.brightness != settings.brightness)
+    {
+        EEPROMSettings.brightness = settings.brightness;
+        preferences.putInt(LevelKey('b', levelsMode).c_str(), EEPROMSettings.brightness);
+        DB_PRINTF("settingsPersist: %s brightness = %d\r\n", levelsMode, EEPROMSettings.brightness);
+    }
+    if (EEPROMSettings.speed != settings.speed)
+    {
+        EEPROMSettings.speed = settings.speed;
+        preferences.putInt(LevelKey('s', levelsMode).c_str(), EEPROMSettings.speed);
+        DB_PRINTF("settingsPersist: %s speed = %d\r\n", levelsMode, EEPROMSettings.speed);
+    }
+}
+
+void settingsLoadMode(const char *modeName)
+{
+    PersistLevels(); // don't lose a change made just before switching
+    levelsMode[0] = 0;
+
+    settings.speed = preferences.getInt(LevelKey('s', modeName).c_str(), defaultSpeed);
+    settings.brightness = preferences.getInt(LevelKey('b', modeName).c_str(), defaultBrightness);
+    EEPROMSettings.speed = settings.speed;
+    EEPROMSettings.brightness = settings.brightness;
+    strlcpy(levelsMode, modeName, sizeof(levelsMode));
+
+    FastLED.setBrightness(dim8_raw(settings.brightness));
+    leds_dirty = true;
+}
+
 // load persisted settings
 void settingsSetup()
 {
@@ -29,8 +82,10 @@ void settingsSetup()
     }
 
     // load our settings from persistent storage
-    EEPROMSettings.brightness = preferences.getInt("brightness", MAX_BRIGHTNESS);
-    EEPROMSettings.speed = preferences.getInt("speed", MIN_SPEED);
+    defaultBrightness = preferences.getInt("brightness", MAX_BRIGHTNESS);
+    defaultSpeed = preferences.getInt("speed", (MIN_SPEED + MAX_SPEED) / 2);
+    EEPROMSettings.brightness = defaultBrightness;
+    EEPROMSettings.speed = defaultSpeed;
     EEPROMSettings.mode = preferences.getInt("mode", 0);
 #ifdef TIME
     EEPROMSettings.clockFace = preferences.getInt("clockFace", 0);
@@ -46,18 +101,7 @@ void settingsSetup()
 void settingsPersist()
 {
     // if any changes have been made and not persisted, write them out now
-    if (EEPROMSettings.brightness != settings.brightness)
-    {
-        EEPROMSettings.brightness = settings.brightness;
-        preferences.putInt("brightness", EEPROMSettings.brightness);
-        DB_PRINTF("settingsPersist: brightness = %d\r\n", EEPROMSettings.brightness);
-    }
-    if (EEPROMSettings.speed != settings.speed)
-    {
-        EEPROMSettings.speed = settings.speed;
-        preferences.putInt("speed", EEPROMSettings.speed);
-        DB_PRINTF("settingsPersist: speed = %d\r\n", EEPROMSettings.speed);
-    }
+    PersistLevels();
     if (EEPROMSettings.mode != settings.mode)
     {
         EEPROMSettings.mode = settings.mode;

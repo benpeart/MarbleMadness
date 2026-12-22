@@ -103,8 +103,10 @@ void bounce_loop()
     }
 
     // reset marble positions every 10 seconds for demo purposes
-    EVERY_N_SECONDS(10)
+    static uint32_t lastReset = 0;
+    if (physicsMillis() - lastReset >= 10000)
     {
+        lastReset = physicsMillis();
         //        DB_PRINTF("Free heap: %u bytes | Largest block: %u bytes\r\n", heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
         //        DB_PRINTF("Physics stack high watermark: %d bytes\r\n", uxTaskGetStackHighWaterMark(physicsTaskHandle));
 

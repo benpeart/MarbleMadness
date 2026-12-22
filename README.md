@@ -3,14 +3,15 @@ A Digital Marble Roller maker project.
 
 ## Configure WiFi settings
 
-When Marble Madness first boots up, it will attempt to connect to WiFi using the current settings.
-If that fails, it will will go into "Access Point mode" which will allow you to access it via WiFi using your laptop or phone.
+When Marble Madness boots, it tries the saved WiFi network for 20 seconds. If there is none or it can't connect, it starts a captive portal on its own open access point, **MarbleMadnessAP**.
 
-Connect tothe  Marble Madness WiFi access point with your device and follow the onscreen instructions to configure the WiFi settings.
-Marble Madness will then reboot and connect using the updated settings.
+Join that network with your phone or laptop and follow the setup page (http://4.3.2.1/ if it doesn't open by itself). Marble Madness restarts with the new settings.
 
-Any time Marble Madness cannot connect with the current WiFi settings, it will go into AP mode so that the settings can be updated.
-If you are still having problems, reboot Marble Madness (unplug/plug) twice a few seconds apart (less than 10) and the settings will be cleared and it will go into AP mode.
+If a saved network can't be reached, the portal restarts the device after 3 minutes to try it again.
+
+To open the setup page even when the saved network works, reset the device twice within 10 seconds. The saved settings are kept until you enter new ones; reset once to go back to them.
+
+To erase the saved WiFi settings, open http://MarbleMadness/clear.
 
 ## REST API documentation
 

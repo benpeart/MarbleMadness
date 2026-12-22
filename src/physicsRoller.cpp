@@ -338,8 +338,10 @@ void physicsRoller_loop()
     }
 
     // spawn more marbles every 5 seconds for demo purposes
-    EVERY_N_SECONDS(5)
+    static uint32_t lastSpawn = 0;
+    if (physicsMillis() - lastSpawn >= 5000)
     {
+        lastSpawn = physicsMillis();
         if (marbleCount < MARBLE_COUNT)
         {
             // make sure we can get the world mutex before adding a new marble

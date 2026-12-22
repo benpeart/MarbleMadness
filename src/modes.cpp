@@ -4,6 +4,12 @@
 #include "modes.h"
 
 #include "MarbleMadness.h"
+#include "blackHole.h"
+#include "hourglass.h"
+#include "snowGlobe.h"
+#include "physicsClock.h"
+#include "pinball.h"
+#include "brickBreaker.h"
 #include "bounce.h"
 #include "Ringer.h"
 #include "life.h"
@@ -44,6 +50,12 @@ MarbleMadnessMode MarbleMadnessLUT[]{
     {connect4_enter, connect4_loop, connect4_leave, "Connect4 Clock", true},
     {NULL, mode_xy_fire, NULL, "Fire", true},
     {NULL, mode_xy_matrix, NULL, "Matrix", true},
+    {blackhole_enter, blackhole_loop, blackhole_leave, "BlackHole", true},
+    {hourglass_enter, hourglass_loop, hourglass_leave, "Hourglass", true},
+    {snowglobe_enter, snowglobe_loop, snowglobe_leave, "SnowGlobe", true},
+    {physicsclock_enter, physicsclock_loop, physicsclock_leave, "Physics Clock", true},
+    {pinball_enter, pinball_loop, pinball_leave, "Pinball", true},
+    {brickbreaker_enter, brickbreaker_loop, brickbreaker_leave, "Brick Breaker", true},
 #ifdef DEBUG
     {NULL, mode_xy_test, NULL, "xy_test", true},
     {NULL, mode_test, NULL, "test", true},
@@ -75,6 +87,7 @@ void setMarbleMadnessMode(const char *newMode)
 
                 // output the new mode name and clear the led strips for the new mode
                 settings.mode = x;
+                settingsLoadMode(MarbleMadnessLUT[x].modeName);
                 DB_PRINTF("setMarbleMadnessMode: %s\r\n", MarbleMadnessLUT[settings.mode].modeName);
                 FastLED.clear(true);
                 leds_dirty = true;
