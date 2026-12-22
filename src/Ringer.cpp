@@ -12,34 +12,37 @@ static void ResetMarbles()
 {
     b2Vec2 position;
 
+    // The middle of the ring. In world coordinates x runs from 0 to WIDTH - 1
+    // and y from 1 (the bottom row) to HEIGHT (the top row).
+    const int cx = WIDTH / 2;
+    const int cy = HEIGHT / 2 + 1;
+
     // move the shooter marble to a random perimeter location and aim it toward the center
     float px, py;
     int edge = random(0, 4); // 0=top, 1=right, 2=bottom, 3=left
     switch (edge)
     {
     case 0: // top edge
-        px = (float)random(0, WIDTH - 1);
-        py = (float)(HEIGHT - 1);
+        px = (float)random(0, WIDTH);
+        py = (float)HEIGHT;
         break;
     case 1: // right edge
         px = (float)(WIDTH - 1);
-        py = (float)random(0, HEIGHT - 1);
+        py = (float)random(1, HEIGHT + 1);
         break;
     case 2: // bottom edge
-        px = (float)random(0, WIDTH - 1);
-        py = 0.0f;
+        px = (float)random(0, WIDTH);
+        py = 1.0f;
         break;
     case 3: // left edge
         px = 0.0f;
-        py = (float)random(0, HEIGHT - 1);
+        py = (float)random(1, HEIGHT + 1);
         break;
     }
     position = {px, py};
     b2Body_SetTransform(marbles[0], position, b2MakeRot(0.0f)); // Move to new location
 
     // Compute direction vector from spawn point to center
-    float cx = (float)(WIDTH / 2);
-    float cy = (float)(HEIGHT / 2);
     float dx = cx - px;
     float dy = cy - py;
     float dist = sqrtf(dx * dx + dy * dy);
@@ -61,7 +64,7 @@ static void ResetMarbles()
     // move marbles to random positions around the center
     for (int i = 1; i < MARBLE_COUNT; ++i)
     {
-        position = {(float)(random(WIDTH * 1 / 3, WIDTH * 2 / 3)), (float)(random(HEIGHT * 1 / 3, HEIGHT * 2 / 3))};
+        position = {(float)random(cx - 3, cx + 4), (float)random(cy - 3, cy + 4)}; // up to 3 either side
         b2Body_SetTransform(marbles[i], position, b2MakeRot(0.0f)); // Move to new location
         b2Body_SetLinearVelocity(marbles[i], (b2Vec2){0, 0});
         b2Body_SetAngularVelocity(marbles[i], 0.0f); // Stop spin
@@ -90,6 +93,39 @@ static void setupWorld()
 
     // now move the marbles into position
     ResetMarbles();
+}
+
+// The ring the game is played in, as large as fits on the display
+static void DrawRing(const CRGB color)
+{
+    const int cx = NUM_COLS / 2;
+    const int cy = NUM_ROWS / 2;
+    const int radius = min(cx, cy);
+
+    // midpoint circle algorithm: walk one eighth of the circle and mirror it
+    int x = radius, y = 0, error = 1 - radius;
+    while (x >= y)
+    {
+        leds[XY(cx + x, cy + y)] = color;
+        leds[XY(cx - x, cy + y)] = color;
+        leds[XY(cx + x, cy - y)] = color;
+        leds[XY(cx - x, cy - y)] = color;
+        leds[XY(cx + y, cy + x)] = color;
+        leds[XY(cx - y, cy + x)] = color;
+        leds[XY(cx + y, cy - x)] = color;
+        leds[XY(cx - y, cy - x)] = color;
+
+        ++y;
+        if (error < 0)
+        {
+            error += 2 * y + 1;
+        }
+        else
+        {
+            --x;
+            error += 2 * (y - x) + 1;
+        }
+    }
 }
 
 void ringer_enter()
@@ -125,6 +161,7 @@ void ringer_loop()
 
         // Draw marbles at their current positions
         FastLED.clear();
+        DrawRing(CRGB(0x161616)); // drawn first so marbles roll over it
         for (int i = 0; i < MARBLE_COUNT; ++i)
         {
             if (!b2Body_IsValid(marbles[i]))
