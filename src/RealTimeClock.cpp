@@ -261,7 +261,7 @@ void drawAnalogClock()
     }
 #endif // NEVER
 
-    if (getLocalTime(&timeinfo))
+    if (getLocalTime(&timeinfo, 0))
     {
         int tmp;
 
@@ -300,7 +300,7 @@ void drawDigitalClock(int xOffset, int yOffset, setLEDFunction setLED)
     struct tm timeinfo;
     static int digit1 = -1, digit2 = -1, digit3 = -1, digit4 = -1;
 
-    if (getLocalTime(&timeinfo))
+    if (getLocalTime(&timeinfo, 0))
     {
         int tmp;
 

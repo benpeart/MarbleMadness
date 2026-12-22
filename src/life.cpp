@@ -562,9 +562,9 @@ void life_loop()
             LoadRandomPattern(life);
         }
         static uint8_t prev_checksum = 0;
-    }
 
-    leds_dirty = true;
+        leds_dirty = true;
+    }
 }
 
 void life_leave()

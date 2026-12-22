@@ -191,6 +191,7 @@ void blackhole_enter()
 {
     // Initialize physics world and start physics task
     DB_PRINTLN("Entering BlackHole mode");
+    physicsTimeFactor = 0.5f; // the orbits are too frantic at full speed
     setupWorld();
     physics_enter();
 }

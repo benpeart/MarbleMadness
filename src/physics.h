@@ -23,9 +23,28 @@ b2BodyId CreateLine(float x1, float y1, float x2, float y2, float thickness = 0.
 // physics_leave() clears it.
 extern void (*physicsStepCallback)(void);
 
+// Lets a mode run the whole simulation slower or faster than the speed setting
+// alone would. Set it when entering the mode, physics_leave() puts it back to 1.
+extern float physicsTimeFactor;
+
 // The simulation's clock. The speed setting controls how fast it and the marbles run. Use it instead of millis() for game timing so that
 // timers keep pace with the marbles.
 uint32_t physicsMillis();
+
+// How long the physics steps have been taking, reported by /api/perf
+struct PhysicsStats
+{
+    float seconds;    // length of the measuring window
+    float ticksPerSec; // times per second the task ran, the target is 60
+    uint32_t steps;   // calls to b2World_Step()
+    uint32_t avgUs;   // time per b2World_Step() call
+    uint32_t p50Us;
+    uint32_t p95Us;
+    uint32_t maxUs;
+    uint32_t stackFree; // bytes of the physics task's stack never used
+};
+// get the statistics since the last reset, and optionally start a new window
+PhysicsStats physicsGetStats(bool reset);
 
 void physics_enter();
 void physics_leave();

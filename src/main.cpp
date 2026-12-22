@@ -1,6 +1,7 @@
 #include "main.h"
 #include "debug.h"
 #include "settings.h"
+#include "physics.h"
 #include "modes.h"
 
 #ifdef WIFI
@@ -27,6 +28,11 @@
 #define LED_STRIP_PIN_4 25
 #define LED_TYPE WS2812B
 #define COLOR_ORDER GRB
+
+// Settings arrive on the web server's task while loop() is drawing on its own.
+// Hold this to change or use the current mode, otherwise loop() can run a mode
+// that is only half set up or already torn down.
+static SemaphoreHandle_t modeMutex = xSemaphoreCreateMutex();
 
 #ifdef REST
 // update the FastLED brightness
@@ -66,6 +72,8 @@ void setRESTSettings(AsyncWebServerRequest *request, JsonVariant &json)
 
   DB_PRINTLN("REST setRESTSettings:");
 
+  xSemaphoreTake(modeMutex, portMAX_DELAY);
+
   const char *modeName = jsonObj["mode"];
   if (modeName)
   {
@@ -102,6 +110,7 @@ void setRESTSettings(AsyncWebServerRequest *request, JsonVariant &json)
   }
 #endif // TIME
 
+  xSemaphoreGive(modeMutex);
   request->send(200, "text/plain", "OK");
 }
 
@@ -122,6 +131,34 @@ void getRESTSettings(AsyncWebServerRequest *request)
 
   serializeJson(doc, response);
   DB_PRINTLN("REST getRESTSettings: " + response);
+  request->send(200, "text/json", response);
+}
+
+// physics timing and memory use, add ?reset=1 to start a new measuring window
+void getPerf(AsyncWebServerRequest *request)
+{
+  PhysicsStats stats = physicsGetStats(request->hasParam("reset"));
+  JsonDocument doc;
+  String response;
+
+  doc["mode"] = getMarbleMadnessMode(settings.mode);
+  doc["speed"] = settings.speed;
+  doc["uptimeMs"] = millis();
+  doc["simMs"] = physicsMillis();
+  doc["seconds"] = stats.seconds;
+  doc["ticksPerSec"] = stats.ticksPerSec;
+  doc["steps"] = stats.steps;
+  doc["avgUs"] = stats.avgUs;
+  doc["p50Us"] = stats.p50Us;
+  doc["p95Us"] = stats.p95Us;
+  doc["maxUs"] = stats.maxUs;
+  doc["stackFree"] = stats.stackFree;
+  doc["box2dBytes"] = b2GetByteCount();
+  doc["freeInternal"] = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  doc["largestInternal"] = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
+  doc["freePsram"] = ESP.getFreePsram();
+
+  serializeJson(doc, response);
   request->send(200, "text/json", response);
 }
 
@@ -210,6 +247,7 @@ void setup()
   AsyncCallbackJsonWebHandler *handler = new AsyncCallbackJsonWebHandler("/api/settings", setRESTSettings);
   webServer.addHandler(handler);
   webServer.on("/api/modes", HTTP_GET, getModes);
+  webServer.on("/api/perf", HTTP_GET, getPerf);
 #ifdef TIME
   webServer.on("/api/faces", HTTP_GET, getFaces);
 #endif // TIME
@@ -240,6 +278,8 @@ void loop()
   wifi_loop();
 #endif // WIFI
 
+  xSemaphoreTake(modeMutex, portMAX_DELAY);
+
   // Render one frame in current mode. To control the speed of updates, use the
   // EVERY_N_MILLISECONDS(N) macro to only update the frame when it is needed.
   // Also be sure to set leds_dirty = true so that the updated frame will be displayed.
@@ -250,8 +290,10 @@ void loop()
   drawClock();
 #endif // TIME
 
-  // if we have changes in the LEDs, show the updated frame
-  //  if (leds_dirty)
+  // Send the frame on every pass, even if nothing changed. Some frames don't
+  // make it to the LEDs intact and sending them again hides that; sending only
+  // changed frames made the slower modes visibly skip steps. leds_dirty still
+  // tells the clock faces when the mode has drawn over them.
   {
 #ifdef DEBUG_SPINNER
     static const char *spinner = "|/-\\";
@@ -283,4 +325,7 @@ void loop()
   {
     settingsPersist();
   }
+
+  xSemaphoreGive(modeMutex);
+  vTaskDelay(1); // give a waiting settings change the chance to take the mutex
 }

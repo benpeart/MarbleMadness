@@ -333,8 +333,10 @@ void physicsRoller_loop()
 
             // draw the marble at its current position
             leds[XY(gx, gy)] = colors[i % (sizeof(colors) / sizeof(colors[0]))];
-            leds_dirty = true;
         }
+
+        // the tracks need showing even before there are any marbles
+        leds_dirty = true;
     }
 
     // spawn more marbles every 5 seconds for demo purposes

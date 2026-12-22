@@ -10,6 +10,11 @@
 #define CLOCK_HEIGHT 5
 #define CLOCK_WIDTH 17
 #define MARBLE_COUNT (CLOCK_HEIGHT * CLOCK_WIDTH)
+// Distance between column walls in the physics world, each column is one LED wide
+// on the display. Marbles are 1.0 across and walls 0.1 thick, so this has to be
+// comfortably more than 1.1. Otherwise the marbles are wedged, never go to sleep
+// and each physics step takes around 12ms even when nothing is moving.
+#define COLUMN_WIDTH 1.20f
 static bool clockColors[MARBLE_COUNT];
 static b2BodyId marbles[MARBLE_COUNT];
 static b2BodyId floorId;
@@ -31,7 +36,7 @@ static void ResetMarbles()
                 continue;
             }
 #endif // DEBUG
-            b2Vec2 position = b2Vec2{(float)c, (float)(NUM_ROWS + r + 1)};
+            b2Vec2 position = b2Vec2{c * COLUMN_WIDTH, (float)(NUM_ROWS + r + 1)};
             b2Rot rotation = b2MakeRot(0.0f);
             b2Body_SetTransform(marbles[index], position, rotation); // Move to new location
             float vy = (random(-100, 0)) / 50.0f;
@@ -63,6 +68,13 @@ static void ResetMarbles()
                 } });
 }
 
+// the floor holds the marbles up until it is time to show a new time
+static void CreateFloor()
+{
+    int startY = (NUM_ROWS - CLOCK_HEIGHT) / 2;
+    floorId = CreateLine(-0.5f * COLUMN_WIDTH, startY, (NUM_COLS - 0.5f) * COLUMN_WIDTH, startY);
+}
+
 static void setupWorld()
 {
     // create the world
@@ -77,13 +89,13 @@ static void setupWorld()
     }
 
     // create a floor that we will remove as needed to let marbles fall
-    int startY = (NUM_ROWS - CLOCK_HEIGHT) / 2;
-    floorId = CreateLine(0, startY, NUM_COLS, startY);
+    CreateFloor();
 
     // create walls to create columns
     for (int c = 0; c <= NUM_COLS; ++c)
     {
-        CreateLine((float)c - 0.5f, 0.0f, (float)c - 0.5f, (float)NUM_ROWS * 2.0f, (float)0.1f);
+        float x = (c - 0.5f) * COLUMN_WIDTH;
+        CreateLine(x, 0.0f, x, (float)NUM_ROWS * 2.0f, 0.1f);
     }
 
     // Create the marble objects
@@ -101,20 +113,14 @@ static void setupWorld()
 
 void connect4_enter()
 {
-    // Initializie physics world and start physics task
     DB_PRINTLN("Entering Connect4 mode");
     setupWorld();
+
+    // position the marbles to show the current time before physics starts, they
+    // are all created in the same spot and would otherwise push each other apart
+    ResetMarbles();
+
     physics_enter();
-
-    // Small delay to ensure physics task is running
-    vTaskDelay(pdMS_TO_TICKS(100));
-
-    // position the marbles to show the current time (after physics task is running)
-    if (xSemaphoreTake(worldMutex, portMAX_DELAY))
-    {
-        ResetMarbles();
-        xSemaphoreGive(worldMutex);
-    }
 }
 
 void connect4_leave()
@@ -141,7 +147,7 @@ void connect4_loop()
 #endif // DEBUG
        // Center the clock in the LED display
             b2Vec2 position = b2Body_GetPosition(marbles[i]);
-            int gx = (NUM_COLS - CLOCK_WIDTH) / 2 + (int)lroundf(position.x);
+            int gx = (NUM_COLS - CLOCK_WIDTH) / 2 + (int)lroundf(position.x / COLUMN_WIDTH);
             int gy = NUM_ROWS - (int)lroundf(position.y);
             leds[XY(gx, gy)] = clockColors[i] ? settings.clockColor : CRGB::Black;
         }
@@ -213,8 +219,7 @@ void connect4_loop()
             if (xSemaphoreTake(worldMutex, portMAX_DELAY))
             {
                 // recreate the floor
-                int startY = (NUM_ROWS - CLOCK_HEIGHT) / 2;
-                floorId = CreateLine(0, startY, NUM_COLS, startY);
+                CreateFloor();
 
                 ResetMarbles();
                 xSemaphoreGive(worldMutex);
