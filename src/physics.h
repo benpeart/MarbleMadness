@@ -4,7 +4,7 @@
 #include <Arduino.h>
 
 // ----- Box2D (full version) -----
-// You have to edit constants.h and set B2_MAX_WORLDS to 1 for it to run on an ESP32
+// platformio.ini gets it and sets B2_MAX_WORLDS to 1 so that it fits on an ESP32
 #include <box2d/box2d.h>
 
 // Before modifying anything in the physics world, you must take the mutex
