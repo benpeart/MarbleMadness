@@ -41,10 +41,13 @@ PUT will allow you to set some or all of the same values.
 
 ### Mode
 
-The mode specifies which of the available MarbleMadness modes is currently active. This can vary as more are added or removed but currently the list of available modes includes:
+The mode specifies which of the available MarbleMadness modes is currently active. This can vary as more are added or removed. "Random" shows one of the other modes, changing every 60 seconds, using that mode's own speed and brightness.
+
+Currently the list of available modes includes:
 
 ```
 {
+    "Random",
     "MarbleRoller",
     "xy_test",
     "test",
